@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Menu - Dhaba</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"
+    />
+  </head>
+  <body>
+    <div class="page-hero">
+      <div class="section__container">
+        <h2 class="section__header">Our Menu</h2>
+        <p class="section__description">Handpicked dishes with authentic taste. Order in one click.</p>
+      </div>
+    </div>
+    <div class="section__container">
+      <div class="swiper" id="menu-hero-swiper" style="margin-bottom:2rem">
+        <div class="swiper-wrapper" id="menu-hero-wrapper"></div>
+      </div>
+      <div class="swiper" id="menu-marquee" style="margin-bottom:2rem">
+        <div class="swiper-wrapper" id="menu-marquee-wrapper"></div>
+      </div>
+      <div id="menu-list" class="menu-grid"></div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="firebase-init.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script src="https://unpkg.com/scrollreveal"></script>
+    <script>
+      const list = document.getElementById('menu-list');
+      const heroWrapper = document.getElementById('menu-hero-wrapper');
+      const marqueeWrapper = document.getElementById('menu-marquee-wrapper');
+
+      function bindActions(scope) {
+        scope.querySelectorAll('.add').forEach((b)=>b.addEventListener('click', (e)=>{
+          const t = e.currentTarget;
+          const item = { id:t.dataset.id, name:t.dataset.name, price:Number(t.dataset.price), image:t.dataset.image };
+          if (window.Cart && Cart.add) Cart.add(item);
+        }));
+        scope.querySelectorAll('.cod').forEach((b)=>b.addEventListener('click', (e)=>{
+          const t = e.currentTarget;
+          const item = { id:t.dataset.id, name:t.dataset.name, price:Number(t.dataset.price), image:t.dataset.image };
+          const user = window.auth && auth.currentUser;
+          if (!user) { alert('Please login first'); return; }
+          const orderRef = db.collection('orders').doc();
+          const payload = { orderId: orderRef.id, uid: user.uid, items: { [item.id]: { ...item, qty: 1 } }, total: item.price, status: 'cod', createdAt: firebase.firestore.FieldValue.serverTimestamp() };
+          orderRef.set(payload).then(()=>{
+            if (window.rtdb) rtdb.ref('orders/'+orderRef.id).set({ status:'cod', stage:'preparing', ts: Date.now() });
+            window.location.href = 'profile.html?order=' + orderRef.id;
+          }).catch((err)=>alert(err.message));
+        }));
+      }
+
+      function initSwipers() {
+        new Swiper('#menu-hero-swiper', {
+          loop: true,
+          centeredSlides: true,
+          slidesPerView: 1.15,
+          spaceBetween: 24,
+          speed: 800,
+          autoplay: { delay: 2500, disableOnInteraction: false },
+          effect: 'coverflow',
+          coverflowEffect: { rotate: 20, stretch: 0, depth: 120, modifier: 1, slideShadows: false },
+          breakpoints: { 768: { slidesPerView: 2.2 }, 1024: { slidesPerView: 3.2 } }
+        });
+        new Swiper('#menu-marquee', {
+          loop: true,
+          slidesPerView: 'auto',
+          freeMode: { enabled: true, momentum: false },
+          allowTouchMove: false,
+          spaceBetween: 16,
+          speed: 4500,
+          autoplay: { delay: 0, disableOnInteraction: false }
+        });
+      }
+
+      function render(items) {
+        // Grid
+        let gridHtml = '';
+        items.forEach((it) => {
+          gridHtml += `
+            <div class="menu-card card">
+              <img src="${it.image}" alt="${it.name}" />
+              <div class="overlay">
+                <div class="title">${it.name}</div>
+                <div class="price"><span>₹</span>${it.price}</div>
+                <div class="actions">
+                  <button class="btn add" data-id="${it.id}" data-name="${it.name}" data-price="${it.price}" data-image="${it.image}">Add to Cart</button>
+                  <button class="btn cod" data-id="${it.id}" data-name="${it.name}" data-price="${it.price}" data-image="${it.image}">Order Now</button>
+                </div>
+              </div>
+            </div>`;
+        });
+        list.innerHTML = gridHtml;
+        bindActions(document);
+
+        // Hero slides (first 8)
+        const heroHtml = items.slice(0, 8).map((it) => `
+          <div class="swiper-slide">
+            <div class="menu-card card">
+              <img src="${it.image}" alt="${it.name}" />
+              <div class="overlay">
+                <div class="title">${it.name}</div>
+                <div class="price"><span>₹</span>${it.price}</div>
+                <div class="actions">
+                  <button class="btn add" data-id="${it.id}" data-name="${it.name}" data-price="${it.price}" data-image="${it.image}">Add</button>
+                  <button class="btn cod" data-id="${it.id}" data-name="${it.name}" data-price="${it.price}" data-image="${it.image}">Order</button>
+                </div>
+              </div>
+            </div>
+          </div>`).join('');
+        heroWrapper.innerHTML = heroHtml;
+
+        // Marquee (all)
+        const marqueeHtml = items.concat(items).map((it) => `
+          <div class="swiper-slide" style="width:240px">
+            <div class="card" style="border-radius:12px;overflow:hidden">
+              <img src="${it.image}" alt="${it.name}" style="height:140px;object-fit:cover;width:100%"/>
+              <div class="card__body" style="display:flex;align-items:center;justify-content:space-between">
+                <span style="font-weight:600">${it.name}</span>
+                <span>₹ ${it.price}</span>
+              </div>
+            </div>
+          </div>`).join('');
+        marqueeWrapper.innerHTML = marqueeHtml;
+
+        initSwipers();
+
+        // Reveal animations
+        ScrollReveal().reveal('.menu-card', { distance: '40px', origin: 'bottom', duration: 800, interval: 80 });
+      }
+
+      function showSkeletons() {
+        const skeleton = (w, h) => `<div class="card" style="border-radius:16px;overflow:hidden"><div class="skeleton" style="height:${h}px;width:100%"></div><div class="card__body"><div class="skeleton" style="height:16px;width:60%"></div><div style="height:8px"></div><div class="skeleton" style="height:16px;width:40%"></div></div></div>`;
+        list.innerHTML = new Array(6).fill(0).map(()=>skeleton(100,200)).join('');
+      }
+
+      function fallbackItems() {
+        const samples = [
+          { id: 's1', name: 'Paneer Tikka', price: 220, image: 'assets/menu-1.jpg' },
+          { id: 's2', name: 'Veg Biryani', price: 180, image: 'assets/menu-2.jpg' },
+          { id: 's3', name: 'Butter Naan', price: 40, image: 'assets/menu-3.jpg' },
+          { id: 's4', name: 'Chicken Curry', price: 260, image: 'assets/menu-4.jpg' },
+          { id: 's5', name: 'Dal Makhani', price: 190, image: 'assets/menu-5.jpg' },
+          { id: 's6', name: 'Gulab Jamun', price: 120, image: 'assets/menu-6.jpg' }
+        ];
+        render(samples);
+      }
+
+      function loadData(){
+        showSkeletons();
+        try {
+          if (!(window.db && db.collection)) return fallbackItems();
+          db.collection('menuItems').orderBy('name').get().then((qs) => {
+            const items = [];
+            qs.forEach((doc) => { const m = doc.data(); items.push({ id: doc.id, name: m.name, price: m.price, image: m.image }); });
+            if (items.length === 0) fallbackItems(); else render(items);
+          }).catch(() => fallbackItems());
+        } catch (e) { fallbackItems(); }
+      }
+      loadData();
+    </script>
+    <script src="cart.js"></script>
+  </body>
+  </html>
+
+

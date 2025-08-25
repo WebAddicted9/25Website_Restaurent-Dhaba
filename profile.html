@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Profile - Dhaba</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="section__container">
+      <h2 class="section__header">My Profile</h2>
+      <div class="card"><div class="card__body" id="user-info" class="section__description"></div></div>
+      <h3 style="margin-top:1rem">Past Orders</h3>
+      <div id="orders"></div>
+      <h3 style="margin-top:1rem">Live Order Tracking</h3>
+      <div class="card"><div class="card__body" id="live-tracking" class="section__description">No live orders</div></div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="firebase-init.js"></script>
+    <script src="profile.js"></script>
+  </body>
+  </html>
+
+
